@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -21,6 +22,10 @@ const registerUser = async (req,res) => {
             return res.status(400).json({ message: 'Please fill in all fields' });
         }
         
+        if (password.length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters' });
+        }
+
         //1. Check if user already exists
         const userExists = await User.findOne({ email });  
         
@@ -94,7 +99,98 @@ const loginUser = async (req,res) => {
     }
 };
 
+// @desc Forgot Password
+// @route POST /api/users/forgotpassword
+const forgotPassword = async (req, res) => {
+try {
+const user = await User.findOne({ email: req.body.email });
+
+if (!user) {
+return res.status(404).json({ message: 'There is no user with that email' });
+}
+
+// 1. Generate a random token
+const resetToken = crypto.randomBytes(20).toString('hex');
+
+// 2. Hash the token and set it in the database (along with a 10-minute expiry)
+    user.resetPasswordToken = resetToken;
+
+
+user.resetPasswordExpire = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+await user.save();
+
+// 3. Create the reset URL (points to your React frontend)
+const resetUrl = `http://localhost:5173/resetpassword/${resetToken}`;
+
+const message = `
+<div style="font-family: Arial; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;">
+<h2 style="color: #0d9488;">Password Reset Request</h2>
+<p>You are receiving this email because you (or someone else) requested the reset of a password.</p>
+<p>Please click the button below to reset your password. This link expires in 10 minutes.</p>
+<div style="text-align: center; margin: 30px 0;">
+<a href="${resetUrl}" style="background-color: #0d9488; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">Reset Password</a>
+</div>
+<p>If you did not request this, please ignore this email.</p>
+</div>
+`;
+
+try {
+await sendEmail({
+email: user.email,
+subject: 'ChopBelleful Password Reset',
+message: message,
+html: message
+});
+
+res.status(200).json({ message: 'Email sent successfully' });
+} catch (error) {
+user.resetPasswordToken = undefined;
+user.resetPasswordExpire = undefined;
+await user.save();
+return res.status(500).json({ message: 'Email could not be sent' });
+}
+} catch (error) {
+res.status(500).json({ message: error.message });
+}
+};
+
+// @desc Reset Password
+// @route PUT /api/users/resetpassword/:token
+const resetPassword = async (req, res) => {
+try {
+
+const user = await User.findOne({
+resetPasswordToken: req.params.token,
+});
+
+if (!user) {
+return res.status(400).json({ message: 'Invalid or expired token' });
+}
+
+if (req.body.password.length < 6) {
+return res.status(400).json({ message: 'Password must be at least 6 characters' });
+}
+
+// 2. Set the new password
+const salt = await bcrypt.genSalt(10);
+user.password = await bcrypt.hash(req.body.password, salt);
+
+// 3. Clear the reset fields
+user.resetPasswordToken = undefined;
+user.resetPasswordExpire = undefined;
+
+await user.save();
+res.status(200).json({ message: 'Password reset successful' });
+
+} catch (error) {
+res.status(500).json({ message: error.message });
+}
+};
+
 module.exports = {
     registerUser,
-    loginUser
+    loginUser,
+    forgotPassword,
+    resetPassword
 };

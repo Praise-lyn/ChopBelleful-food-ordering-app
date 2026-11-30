@@ -1,5 +1,4 @@
-
-import { useState,useEffect,useContext } from "react";
+import { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -10,9 +9,10 @@ const Home = () => {
   const [foods, setFoods] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
-    const { token } = useContext(AuthContext);
-    const navigate = useNavigate();
-    const { fetchCartCount } = useContext(CartContext);
+  const { token } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const { fetchCartCount } = useContext(CartContext);
+  const [searchQuery, setSearchQuery] = useState(" ");
 
   const categories = [
     "All",
@@ -46,24 +46,27 @@ const Home = () => {
         "http://localhost:5000/api/cart",
         { foodId, quantity: 1 },
         { headers: { Authorization: `Bearer ${token}` } },
-        );
-        
-        fetchCartCount(); // Update the cart count in the context
+      );
 
+      fetchCartCount(); // Update the cart count in the context
     } catch (error) {
-        console.error("Error adding to cart:", error);
+      console.error("Error adding to cart:", error);
       alert("Failed to add to cart.");
     }
   };
 
   const handleRemoveFromCart = async (foodId) => {
     try {
-      await axios.put(`http://localhost:5000/api/cart/update`, {
-        foodId,
-        action: "decrement",
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await axios.put(
+        `http://localhost:5000/api/cart/update`,
+        {
+          foodId,
+          action: "decrement",
+        },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       fetchCartCount(); // Update the cart count in the context
     } catch (error) {
       console.error("Error removing from cart:", error);
@@ -71,13 +74,22 @@ const Home = () => {
     }
   };
 
-  const filteredFoods =
-    selectedCategory === "All"
-      ? foods
-      : foods.filter(
-          (food) =>
-            food.category.toLowerCase() === selectedCategory.toLowerCase(),
-        );
+  const filteredFoods = foods.filter((food) => {
+    // 1. Force everything to lowercase and remove extra spaces
+    const foodCategory = food.category.toLowerCase().trim();
+    const activeCategory = selectedCategory.toLowerCase().trim();
+    const foodName = food.name.toLowerCase().trim();
+    const currentSearch = searchQuery.toLowerCase().trim();
+
+    // 2. Check if it matches the category
+    const matchesCategory =
+      activeCategory === "all" || foodCategory.includes(activeCategory);
+
+    // 3. Check if it matches the search
+    const matchesSearch = foodName.includes(currentSearch);
+
+    return matchesCategory && matchesSearch;
+  });
 
   if (!token) {
     return (
@@ -127,6 +139,8 @@ const Home = () => {
             <input
               type="text"
               placeholder="Search for Jollof Rice, Burgers, Drinks..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-6 py-4 rounded-full border-none shadow-xl focus:outline-none focus:ring-4 focus:ring-teal-500/50 text-gray-700 bg-white"
             />
             <button className="absolute right-2 top-2 bg-teal-600 hover:bg-teal-700 text-white rounded-full p-2 px-6 font-bold transition shadow-lg">

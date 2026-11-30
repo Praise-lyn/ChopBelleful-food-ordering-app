@@ -8,15 +8,15 @@ import AdminDashboard from "./pages/AdminDashboard";
 import MyOrders from "./pages/MyOrders";
 import AdminLogin from "./pages/AdminLogin";
 import ThankYou from "./pages/ThankYou";
-
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 function App() {
   return (
     <Router>
-      <Routes>
-        <Route path="/admin/login" element={<AdminLogin />} />
-      </Routes>
+      {/* The Navbar will show on all pages EXCEPT the Admin Login */}
       <Navbar />
+
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -25,6 +25,11 @@ function App() {
         <Route path="/myorders" element={<MyOrders />} />
         <Route path="/thankyou" element={<ThankYou />} />
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/forgotpassword" element={<ForgotPassword />} />
+        <Route path="/resetpassword/:token" element={<ResetPassword />} />
+
+        {/* Admin Login is completely separate */}
+        <Route path="/admin/login" element={<AdminLogin />} />
       </Routes>
     </Router>
   );

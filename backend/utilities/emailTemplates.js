@@ -19,7 +19,7 @@ Your account has been successfully created. You can now log in, browse our mouth
 
 <div style="text-align: center; margin: 30px 0;">
 <!-- Button (TEAL COLOR) -->
-<a href="http://localhost:5173" style="background-color: #0d9488; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
+<a href="http://localhost:5173/login" style="background-color: #0d9488; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
 Start Ordering Now
 </a>
 </div>

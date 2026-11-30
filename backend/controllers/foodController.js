@@ -41,7 +41,27 @@ const getFoods = async (req, res) => {
     }
 };
 
-module.exports = {
-    addFood,
-    getFoods
+// @desc Update a food item
+// @route PUT /api/food/:id
+const updateFood = async (req, res) => {
+try {
+const food = await Food.findById(req.params.id);
+
+if (food) {
+food.name = req.body.name || food.name;
+food.price = req.body.price || food.price;
+food.description = req.body.description || food.description;
+
+const updatedFood = await food.save();
+res.json(updatedFood);
+} else {
+res.status(404).json({ message: 'Food not found' });
+}
+} catch (error) {
+res.status(500).json({ message: error.message });
+}
 };
+
+// Update your module.exports at the bottom to include updateFood:
+module.exports = { addFood, getFoods, updateFood };
+

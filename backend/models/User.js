@@ -22,6 +22,10 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: [false,'Please provide your address'],
     },
+
+    resetPasswordToken: String,
+    resetPasswordExpire: Date,
+
 },{ timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

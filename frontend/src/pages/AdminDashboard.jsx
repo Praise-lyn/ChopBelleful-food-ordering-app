@@ -9,11 +9,14 @@ const AdminDashboard = () => {
 
   // State for the "Add Food" form
   const [foodName, setFoodName] = useState("");
+  const [foods, setFoods] = useState([]);
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("Food");
   const [image, setImage] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [editFoodId, setEditFoodId] = useState(null);
+  const [editPrice, setEditPrice] = useState("");
 
   const { token, user } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -36,7 +39,19 @@ const AdminDashboard = () => {
         setLoading(false);
       }
     };
+
+    // MOVED FETCH FOODS INSIDE THE USEEFFECT
+    const fetchFoods = async () => {
+      try {
+        const response = await axios.get("http://localhost:5000/api/food");
+        setFoods(response.data);
+      } catch (error) {
+        console.error("Error fetching foods:", error);
+      }
+    };
+
     fetchOrders();
+    fetchFoods();
   }, [token, user, navigate]);
 
   const updateStatus = async (orderId, newStatus) => {
@@ -82,10 +97,37 @@ const AdminDashboard = () => {
       setPrice("");
       setImage(null);
       setUploading(false);
+
+      // Refresh the food list so the new item shows up in Manage Menu instantly
+      const response = await axios.get("http://localhost:5000/api/food");
+      setFoods(response.data);
     } catch (error) {
       console.error(error);
       alert("Failed to add food");
       setUploading(false);
+    }
+  };
+
+  // MOVED THIS OUTSIDE OF handleAddFood
+  const handleUpdatePrice = async (foodId) => {
+    try {
+      await axios.put(
+        `http://localhost:5000/api/food/${foodId}`,
+        { price: editPrice },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      alert("Price updated successfully!");
+
+      // Update the UI instantly
+      setFoods(
+        foods.map((f) => (f._id === foodId ? { ...f, price: editPrice } : f)),
+      );
+
+      setEditFoodId(null);
+      setEditPrice("");
+    } catch (error) {
+      console.error(error);
+      alert("Failed to update price");
     }
   };
 
@@ -214,6 +256,67 @@ const AdminDashboard = () => {
               {uploading ? "Uploading..." : "Add Food Item"}
             </button>
           </form>
+        </div>
+
+        {/* MANAGE MENU SECTION */}
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-teal-100 mb-10">
+          <h2 className="text-2xl font-bold text-teal-900 mb-6">
+            Manage Menu Items{" "}
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {foods.map((food) => (
+              <div
+                key={food._id}
+                className="border border-gray-100 rounded-xl p-4 flex flex-col bg-gray-50"
+              >
+                <img
+                  src={food.image}
+                  alt={food.name}
+                  className="w-full h-32 object-cover rounded-lg mb-3"
+                />
+                <h3 className="font-bold text-gray-800">{food.name}</h3>
+
+                {editFoodId === food._id ? (
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      type="number"
+                      value={editPrice}
+                      onChange={(e) => setEditPrice(e.target.value)}
+                      className="w-24 px-2 py-1 border rounded focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <button
+                      onClick={() => handleUpdatePrice(food._id)}
+                      className="bg-teal-600 text-white px-3 py-1 rounded text-sm font-bold"
+                    >
+                      Save
+                    </button>
+                    <button
+                      onClick={() => setEditFoodId(null)}
+                      className="bg-gray-300 text-gray-700 px-3 py-1 rounded text-sm font-bold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex justify-between items-center">
+                    <p className="text-teal-600 font-bold">
+                      ₦{food.price.toLocaleString()}
+                    </p>
+                    <button
+                      onClick={() => {
+                        setEditFoodId(food._id);
+                        setEditPrice(food.price);
+                      }}
+                      className="text-sm text-blue-600 hover:underline font-semibold"
+                    >
+                      Edit Price
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* ORDERS LIST */}

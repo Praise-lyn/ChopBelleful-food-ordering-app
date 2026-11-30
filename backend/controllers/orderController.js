@@ -1,5 +1,6 @@
 const Order = require("../models/Order");
 const Cart = require("../models/Cart")
+const sendEmail = require("../utilities/sendEmail");
 
 const addOrder = async (req, res) => {
 try {
@@ -56,8 +57,36 @@ const updateOrderStatus = async (req, res) => {
       order.status = req.body.status || order.status;
       const updatedOrder = await order.save();
 
+      // Check for Delivered or Cancelled
       if (order.status === "Delivered" || order.status === "Cancelled") {
-        await Cart.findOneAndUpdate({ user: order.user }, { items: [] });
+        // 1. Clear the cart
+        const userId = order.user._id ? order.user._id : order.user;
+        await Cart.findOneAndUpdate(
+          { user: userId },
+          { $set: { items: [] } },
+          { new: true },
+        );
+
+        // 2. Send Email ONLY if it is Delivered
+        if (order.status === "Delivered") {
+          try {
+            await sendEmail({
+              email: order.user.email,
+              subject: "Your ChopBelleful Order has been Delivered! ",
+              message: "Your food has arrived!",
+              html: `
+<div style="font-family: Arial; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;">
+<h2 style="color: #0d9488;">Your food has arrived!</h2>
+<p>Hi ${order.user.name},</p>
+<p>Your order <strong>#${order._id.toString().slice(-6).toUpperCase()}</strong> has been successfully delivered.</p>
+<p>We hope you enjoy your meal! Thank you for choosing ChopBelleful.</p>
+</div>
+`,
+            });
+          } catch (emailError) {
+            console.log("Failed to send delivery email", emailError);
+          }
+        }
       }
 
       res.json(updatedOrder);
